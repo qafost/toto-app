@@ -506,6 +506,8 @@ public class Home extends Activity {
     TextView chip = Kit.text(this, "بتسمعك", 13, Kit.PRIMARY, 600, Gravity.CENTER);
     chip.setBackground(Kit.bg(Kit.L100, 14, this));
     chip.setGravity(Gravity.CENTER);
+    chip.setPadding(dp(16), dp(7), dp(16), dp(9));
+    chip.setIncludeFontPadding(false);
     LinearLayout chipWrap = Kit.row(this);
     chipWrap.setGravity(Gravity.CENTER);
     chipWrap.addView(chip);
@@ -650,6 +652,7 @@ public class Home extends Activity {
       lp.setMargins(dp(3), 0, dp(3), 0);
       segs.addView(seg, lp);
     }
+    segs.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     col.addView(segs);
     col.addView(Kit.space(this, 18));
 

@@ -377,8 +377,8 @@ public final class Kit {
       float tilt = state == THINK ? -6f : 14f;
       float sc = state == SPEAK ? 1f + 0.06f * pulse : 1f;
       cv.rotate(tilt);
-      cv.scale(sc, sc);
-      cv.translate(-12 * k, -12 * k);
+      cv.scale(sc * k, sc * k);
+      cv.translate(-12f, -12f);
       Paint hp = new Paint(Paint.ANTI_ALIAS_FLAG);
       hp.setShader(new LinearGradient(0, 0, 24 * k, 24 * k, new int[]{MID, PRIMARY, DEEP}, null, Shader.TileMode.CLAMP));
       cv.drawPath(heart, hp);
@@ -389,10 +389,10 @@ public final class Kit {
         float bw = dp(getContext(), 4), gap = dp(getContext(), 4);
         float total = bars.length * bw + (bars.length - 1) * gap;
         float x0 = cx - total / 2f;
-        float baseY = cy + R * 0.52f;
+        float baseY = cy + R * 0.66f;
         for (int i = 0; i < bars.length; i++) {
           float ph = (float) (0.5 + 0.5 * Math.sin((t * 2 * Math.PI) + i * 0.9));
-          float hgt = dp(getContext(), 6) + dp(getContext(), 18) * ph;
+          float hgt = dp(getContext(), 5) + dp(getContext(), 14) * ph;
           RectF r = new RectF(x0 + i * (bw + gap), baseY - hgt, x0 + i * (bw + gap) + bw, baseY);
           cv.drawRoundRect(r, dp(getContext(), 2), dp(getContext(), 2), bar);
         }
@@ -413,7 +413,8 @@ public final class Kit {
   public static View markTile(Context c, int sizeDp) {
     android.widget.ImageView iv = new android.widget.ImageView(c);
     try {
-      int id = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
+      int id = c.getResources().getIdentifier("mark", "drawable", c.getPackageName());
+      if (id == 0) id = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
       if (id != 0) iv.setImageResource(id);
     } catch (Throwable t) { }
     iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
