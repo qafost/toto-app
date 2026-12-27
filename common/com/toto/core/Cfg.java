@@ -5,8 +5,8 @@ public final class Cfg {
   public static final String RELAY = "https://ntfy.sh";
   // Our own Cloudflare Worker: /chat (AI), /media (upload+serve). Key lives in the Worker, never in the APK.
   public static final String WORKER = "https://toto-api.qavento-ltd.workers.dev";
-  public static final String APP_VERSION = "1.9";
-  public static final int APP_VERSION_CODE = 15;
+  public static final String APP_VERSION = "1.9g";
+  public static final int APP_VERSION_CODE = 16;
   public static final String UPDATE_JSON = "https://github.com/qafost/toto-app/releases/download/updates/version.json";
   public static final String UPDATE_JSON_FALLBACK = "https://drive.google.com/uc?export=download&id=1tp-CzWnz7u8RhGVC-GcYi4_rAMdug7Xs";
   public static final String HIM = "محمد";
