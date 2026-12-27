@@ -46,6 +46,8 @@ public class Home extends Activity {
   private boolean listening = false;
   private EditText composer;
   private FrameLayout voiceLayer;
+  private android.media.MediaPlayer songPlayer;
+  private String songPlaying = "";
 
   private static final String[] STARTERS = {"نظّمي يومي", "فكّريني بحاجة", "إيه رأيك في…", "رتّبي مواعيدي"};
   private static final String[] STARTER_ICONS = {Kit.P_CAL, Kit.P_BELL, Kit.P_MSG, Kit.P_CLOCK};
@@ -191,6 +193,7 @@ public class Home extends Activity {
   }
 
   private void show(int t) {
+    if (t != 1) stopSong();
     tab = t;
     paintBar(t);
     content.removeAllViews();
@@ -198,7 +201,12 @@ public class Home extends Activity {
       if (t == 0) content.addView(assistant());
       else if (t == 1) content.addView(storyScreen());
       else if (t == 2) content.addView(chatsScreen());
-      else content.addView(meScreen());
+      else {
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(meScreen());
+        content.addView(sv);
+      }
     } catch (Throwable e) {
       content.addView(U.crashView(this, e));
     }
@@ -358,9 +366,11 @@ public class Home extends Activity {
     col.addView(nav);
 
     chatScroll = new ScrollView(this);
+    chatScroll.setFillViewport(true);
     chatList = Kit.col(this);
+    chatList.setGravity(Gravity.BOTTOM);
     chatList.setPadding(dp(20), dp(6), dp(20), dp(120));
-    chatScroll.addView(chatList);
+    chatScroll.addView(chatList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     col.addView(chatScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
     f.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -620,6 +630,11 @@ public class Home extends Activity {
     } catch (Throwable t) { }
   }
 
+  protected void onPause() {
+    super.onPause();
+    stopSong();
+  }
+
   protected void onDestroy() {
     try { if (sr != null) sr.destroy(); } catch (Throwable t) { }
     try { if (tts != null) tts.shutdown(); } catch (Throwable t) { }
@@ -666,6 +681,7 @@ public class Home extends Activity {
     }
 
     final String kind = s.optString("kind", "image");
+    final String mediaUrl = s.optString("media", "");
     FrameLayout media = new FrameLayout(this);
     media.setBackground(Kit.bg(Kit.L100, 28, this));
     media.setClipToOutline(true);
@@ -675,15 +691,21 @@ public class Home extends Activity {
     if (bm != null) iv.setImageBitmap(bm);
     media.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     if ("video".equals(kind)) {
-      FrameLayout play = new FrameLayout(this);
-      play.setBackground(Kit.bg(0xCCFFFFFF, 30, this));
-      View pi = new Kit.Icon(this, Kit.P_PLAY, 26, Kit.DEEP, true);
-      FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(dp(26), dp(26));
-      plp.gravity = Gravity.CENTER;
-      play.addView(pi, plp);
-      FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(dp(60), dp(60));
-      flp.gravity = Gravity.CENTER;
-      media.addView(play, flp);
+      File vf = new File(getFilesDir(), "media/story.mp4");
+      String src = vf.exists() ? vf.getAbsolutePath() : mediaUrl;
+      if (src != null && src.length() > 0) {
+        try {
+          android.widget.VideoView vv = new android.widget.VideoView(this);
+          vv.setVideoPath(src);
+          vv.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+            public void onPrepared(android.media.MediaPlayer mp) {
+              try { mp.setLooping(true); } catch (Throwable t) { }
+            }
+          });
+          media.addView(vv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+          vv.start();
+        } catch (Throwable t) { }
+      }
     }
     LinearLayout.LayoutParams mlp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(330));
     mlp2.setMargins(0, 0, 0, dp(18));
@@ -709,6 +731,21 @@ public class Home extends Activity {
     meta.addView(Kit.text(this, s.optString("song", "من غير أغنية"), 15, Kit.INK, 600));
     meta.addView(Kit.text(this, s.optString("artist", "توتو"), 12, Kit.INK60, 400));
     song.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    final String songUrl = s.optString("songUrl", "");
+    if (songUrl.length() > 0) {
+      final boolean[] on = {false};
+      final TextView playBtn = Kit.text(this, "شغّلي", 12, Kit.DEEP, 600, Gravity.CENTER);
+      playBtn.setBackground(Kit.bg(Kit.L100, 14, this));
+      playBtn.setPadding(dp(12), dp(7), dp(12), dp(9));
+      playBtn.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) {
+          if (on[0]) { stopSong(); playBtn.setText("شغّلي"); on[0] = false; }
+          else { playSong(songUrl); playBtn.setText("وقفي"); on[0] = true; }
+        }
+      });
+      song.addView(playBtn);
+      playSong(songUrl);
+    }
     col.addView(song);
     col.addView(Kit.space(this, 22));
 
@@ -741,6 +778,30 @@ public class Home extends Activity {
     col.addView(memoriesBlock());
     f.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     return f;
+  }
+
+  private void playSong(String url) {
+    try {
+      stopSong();
+      songPlaying = url;
+      songPlayer = new android.media.MediaPlayer();
+      songPlayer.setDataSource(url);
+      songPlayer.setLooping(true);
+      songPlayer.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+        public void onPrepared(android.media.MediaPlayer mp) {
+          try { mp.start(); } catch (Throwable t) { }
+        }
+      });
+      songPlayer.prepareAsync();
+    } catch (Throwable t) { stopSong(); }
+  }
+
+  private void stopSong() {
+    try {
+      if (songPlayer != null) { songPlayer.release(); }
+    } catch (Throwable t) { }
+    songPlayer = null;
+    songPlaying = "";
   }
 
   private Bitmap loadStoryImage() {
@@ -793,10 +854,29 @@ public class Home extends Activity {
     col.addView(card);
     col.addView(Kit.space(this, 18));
 
-    col.addView(rowItem("كود التوتو", masked(), new View.OnClickListener() {
+    final TextView codeRow = Kit.text(this, Secret.masked(), 13, Kit.INK40, 400);
+    final boolean[] shown = {false};
+    LinearLayout codeItem = Kit.row(this);
+    codeItem.setBackground(Kit.bg(Kit.SURFACE, 20, this));
+    codeItem.setPadding(dp(6), dp(16), dp(6), dp(16));
+    codeItem.addView(Kit.text(this, "كود التوتو", 16, Kit.INK, 600), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    codeItem.addView(codeRow);
+    codeItem.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) {
+        if (shown[0]) { codeRow.setText(Secret.masked()); shown[0] = false; return; }
+        codeRow.setText(Secret.code());
+        shown[0] = true;
+        new Handler().postDelayed(new Runnable() {
+          public void run() {
+            if (shown[0]) { codeRow.setText(Secret.masked()); shown[0] = false; }
+          }
+        }, 6000);
+      }
+    });
+    col.addView(codeItem);
+    col.addView(rowItem("غيّر الكود", "", new View.OnClickListener() {
       public void onClick(View v) {
         Secret.clear();
-        show(0);
         root.removeAllViews();
         showPair();
       }
@@ -817,12 +897,6 @@ public class Home extends Activity {
       public void onClick(View v) { checkUpdate(); }
     }));
     return col;
-  }
-
-  private String masked() {
-    String c = Secret.code();
-    if (c.length() <= 4) return "••••";
-    return c.substring(0, 2) + "••••" + c.substring(c.length() - 2);
   }
 
   private View rowItem(String title, String value, View.OnClickListener l) {
@@ -1154,7 +1228,9 @@ public class Home extends Activity {
     try { arr = new JSONArray(Core.get("occasions", "[]")); } catch (Throwable t) { }
     if (arr == null || arr.length() == 0) {
       col.addView(Kit.text(this, "لسه مفيش مناسبات. محمد يضيفها من تطبيق الأدمن.", 13, Kit.INK40, 400));
-      content.addView(col);
+      ScrollView sv0 = new ScrollView(this);
+      sv0.addView(col);
+      content.addView(sv0);
       return;
     }
     for (int i = 0; i < arr.length(); i++) {
@@ -1175,7 +1251,9 @@ public class Home extends Activity {
       lp.setMargins(0, dp(4), 0, dp(4));
       col.addView(card, lp);
     }
-    content.addView(col);
+    ScrollView sv = new ScrollView(this);
+    sv.addView(col);
+    content.addView(sv);
   }
 
   private String daysTo(String date) {

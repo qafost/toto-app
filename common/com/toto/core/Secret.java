@@ -53,6 +53,22 @@ public final class Secret {
 
   public static boolean valid(String raw) { return normalize(raw).length() >= 6; }
 
+  /** a new random code: 8 chars, no look-alikes (no O/0/I/1). */
+  public static String fresh() {
+    String abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    java.security.SecureRandom r = new java.security.SecureRandom();
+    StringBuilder b = new StringBuilder();
+    for (int i = 0; i < 8; i++) b.append(abc.charAt(r.nextInt(abc.length())));
+    return b.toString();
+  }
+
+  /** first two characters then dots: the only form the code may ever appear on screen. */
+  public static String masked() {
+    String c = code();
+    if (c.length() < 3) return "\u2022\u2022\u2022\u2022\u2022\u2022";
+    return c.substring(0, 2) + "\u2022\u2022\u2022\u2022\u2022\u2022";
+  }
+
   public static boolean save(String raw) {
     String c = normalize(raw);
     if (c.length() < 6) return false;

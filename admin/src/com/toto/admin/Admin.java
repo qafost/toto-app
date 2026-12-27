@@ -14,6 +14,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import com.toto.core.*;
 import org.json.JSONObject;
@@ -32,6 +33,11 @@ public class Admin extends Activity {
   private ImageView preview;
   private File picked;
   private String pickedKind = "image";
+  private String pickedFor = "story";
+  private File memFile;
+  private File songFile;
+  private ImageView memPreview;
+  private EditText memCaption;
   private TextView status;
 
   private static final String[] TABS = {"ستوري", "صندوق", "رسالة", "أنا"};
@@ -132,10 +138,15 @@ public class Admin extends Activity {
     }
     content.removeAllViews();
     try {
-      if (t == 0) content.addView(storyComposer());
-      else if (t == 1) content.addView(boxScreen());
-      else if (t == 2) content.addView(messageScreen());
-      else content.addView(meScreen());
+      View v;
+      if (t == 0) v = storyComposer();
+      else if (t == 1) v = boxScreen();
+      else if (t == 2) v = messageScreen();
+      else v = meScreen();
+      ScrollView sv = new ScrollView(this);
+      sv.setFillViewport(true);
+      sv.addView(v);
+      content.addView(sv);
     } catch (Throwable e) {
       content.addView(U.crashView(this, e));
     }
@@ -185,6 +196,14 @@ public class Admin extends Activity {
     col.addView(Kit.space(this, 10));
     artist = field("المطرب", 1);
     col.addView(artist, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 10));
+    TextView songPick = Kit.tonalButton(this, "اختار ملف الأغنية", new View.OnClickListener() {
+      public void onClick(View v) {
+        pickedFor = "song";
+        choose("audio/*", "audio");
+      }
+    });
+    col.addView(songPick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
     col.addView(Kit.space(this, 18));
 
     status = Kit.text(this, "", 13, Kit.INK60, 400);
@@ -201,6 +220,7 @@ public class Admin extends Activity {
   private void choose(String type, String kind) {
     try {
       pickedKind = kind;
+      pickedFor = "story";
       Intent i = new Intent(Intent.ACTION_GET_CONTENT);
       i.setType(type);
       startActivityForResult(Intent.createChooser(i, "اختار"), 31);
@@ -220,6 +240,20 @@ public class Admin extends Activity {
         int n;
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         in.close(); out.close();
+        if ("song".equals(pickedFor)) {
+          songFile = f;
+          if (status != null) status.setText("الأغنية جاهزة");
+          return;
+        }
+        if ("mem".equals(pickedFor)) {
+          memFile = f;
+          if (memPreview != null) {
+            Bitmap bm2 = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bm2 != null) memPreview.setImageBitmap(bm2);
+          }
+          if (status != null) status.setText("الذكرى جاهزة");
+          return;
+        }
         picked = f;
         if ("image".equals(pickedKind)) {
           Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath());
@@ -241,6 +275,7 @@ public class Admin extends Activity {
     new Thread(new Runnable() {
       public void run() {
         String url = Ai.upload(picked, pickedKind);
+        String songUrl = (songFile != null) ? Ai.upload(songFile, "audio") : null;
         boolean okk = false;
         if (url != null) {
           try {
@@ -250,6 +285,7 @@ public class Admin extends Activity {
             p.put("artist", a);
             p.put("media", url);
             p.put("kind", pickedKind);
+            if (songUrl != null) p.put("songUrl", songUrl);
             Net.publish("story", p);
             okk = true;
           } catch (Throwable t) { okk = false; }
@@ -331,8 +367,28 @@ public class Admin extends Activity {
     card.setBackground(Kit.bg(Kit.TINT, 28, this));
     card.setPadding(dp(18), dp(18), dp(18), dp(18));
     card.addView(Kit.text(this, "محمد", 22, Kit.INK, 600));
-    card.addView(Kit.text(this, "الكود: " + Secret.code(), 13, Kit.INK60, 400));
+    final TextView codeLine = Kit.text(this, "الكود: " + Secret.masked(), 13, Kit.INK60, 400);
+    final boolean[] codeShown = {false};
+    codeLine.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) {
+        if (codeShown[0]) { codeLine.setText("الكود: " + Secret.masked()); codeShown[0] = false; return; }
+        codeLine.setText("الكود: " + Secret.code());
+        codeShown[0] = true;
+      }
+    });
+    card.addView(codeLine);
+    TextView rotate = Kit.tonalButton(this, "غيّر الكود", new View.OnClickListener() {
+      public void onClick(View v) {
+        String c = Secret.fresh();
+        Secret.save(c);
+        codeLine.setText("الكود: " + c);
+        codeShown[0] = true;
+        toast("الكود الجديد: " + c + " — اكتبه في تطبيقها");
+      }
+    });
     col.addView(card);
+    col.addView(Kit.space(this, 10));
+    col.addView(rotate);
     col.addView(Kit.space(this, 18));
     String seen = Core.get("story_seen_by_her", "");
     col.addView(Kit.text(this, seen.length() > 0 ? "آخر ستوري: شافتها ♥" : "آخر ستوري: لسه", 14, Kit.INK60, 400));
@@ -378,6 +434,55 @@ public class Admin extends Activity {
       }
     });
     col.addView(saveDates, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+    col.addView(Kit.space(this, 24));
+    col.addView(Kit.text(this, "ذكرى جديدة", 17, Kit.INK, 600));
+    col.addView(Kit.space(this, 10));
+    memPreview = new ImageView(this);
+    memPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    memPreview.setBackground(Kit.bg(Kit.L100, 20, this));
+    memPreview.setMinimumHeight(dp(150));
+    memPreview.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) {
+        pickedFor = "mem";
+        choose("image/*", "image");
+      }
+    });
+    col.addView(memPreview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150)));
+    col.addView(Kit.space(this, 8));
+    memCaption = field("كابشن الذكرى", 1);
+    col.addView(memCaption, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 8));
+    TextView addMem = Kit.primaryButton(this, "ضيف الذكرى", new View.OnClickListener() {
+      public void onClick(View v) {
+        if (memFile == null) { toast("اختار صورة الأول"); return; }
+        final String cap = memCaption.getText().toString().trim();
+        toast("بترفع…");
+        new Thread(new Runnable() {
+          public void run() {
+            final String url = Ai.upload(memFile, "image");
+            boolean ok = false;
+            if (url != null) {
+              try {
+                JSONObject p = new JSONObject();
+                p.put("media", url);
+                p.put("caption", cap);
+                p.put("date", J.today());
+                Net.publish("memory", p);
+                ok = true;
+              } catch (Throwable t) { }
+            }
+            final boolean done = ok;
+            Core.ui(new Runnable() {
+              public void run() {
+                if (done) { toast("اتضافت"); memFile = null; memPreview.setImageResource(0); memCaption.setText(""); }
+                else toast("الرفع مش ناجح — الـWorker لسه مش منشور");
+              }
+            });
+          }
+        }).start();
+      }
+    });
+    col.addView(addMem, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
     col.addView(Kit.space(this, 24));
     col.addView(Kit.text(this, "مناسبة جديدة", 17, Kit.INK, 600));
     col.addView(Kit.space(this, 10));
