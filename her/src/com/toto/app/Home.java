@@ -57,49 +57,27 @@ public class Home extends Activity {
   private int dp(float v) { return Kit.dp(this, v); }
 
   protected void onCreate(Bundle b) {
+    setTheme(R.style.AppTheme);
     super.onCreate(b);
     Core.init(getApplicationContext(), true);
     try { getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL); } catch (Throwable t) { }
     try {
       Notif.channels(this);
       root = new FrameLayout(this);
-      root.setBackgroundColor(Kit.SURFACE);
+      root.setBackground(Kit.bgGrad(this));
       root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
       setContentView(root);
-      splashThenGo();
+      if (!Secret.ready()) showPair(); else showMain();
+      if (b == null) SplashPortal.attach(this);
     } catch (Throwable t) {
       setContentView(U.crashView(this, t));
     }
   }
 
-  private void splashThenGo() {
-    FrameLayout sp = new FrameLayout(this);
-    sp.setBackgroundColor(Kit.SURFACE);
-    ImageView iv = new ImageView(this);
-    try {
-      iv.setImageBitmap(BitmapFactory.decodeStream(getAssets().open("img/splash.png")));
-      iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    } catch (Throwable t) { }
-    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(160), dp(160));
-    lp.gravity = Gravity.CENTER;
-    sp.addView(iv, lp);
-    root.addView(sp);
-    new Handler().postDelayed(new Runnable() {
-      public void run() {
-        try {
-          root.removeAllViews();
-          if (!Secret.ready()) showPair(); else showMain();
-        } catch (Throwable t) {
-          setContentView(U.crashView(Home.this, t));
-        }
-      }
-    }, 650);
-  }
-
   // ---------- pairing ----------
   private void showPair() {
     LinearLayout col = Kit.col(this);
-    col.setBackgroundColor(Kit.SURFACE);
+    col.setBackground(Kit.bgGrad(this));
     col.setPadding(dp(28), dp(90), dp(28), dp(40));
     col.setGravity(Gravity.TOP);
     View mark = Kit.markTile(this, 64);
@@ -346,7 +324,7 @@ public class Home extends Activity {
   private View chatScreen() {
     FrameLayout f = new FrameLayout(this);
     LinearLayout col = Kit.col(this);
-    col.setBackgroundColor(Kit.SURFACE);
+    col.setBackground(Kit.bgGrad(this));
 
     LinearLayout nav = Kit.row(this);
     nav.setPadding(dp(20), dp(18), dp(20), dp(12));
@@ -509,7 +487,7 @@ public class Home extends Activity {
   // ---------- voice ----------
   private void showVoiceLayer() {
     voiceLayer = new FrameLayout(this);
-    voiceLayer.setBackgroundColor(Kit.SURFACE);
+    voiceLayer.setBackground(Kit.bgGrad(this));
     voiceLayer.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     LinearLayout col = Kit.col(this);
     col.setPadding(dp(24), dp(40), dp(24), dp(40));

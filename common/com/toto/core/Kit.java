@@ -74,6 +74,13 @@ public final class Kit {
     return v;
   }
 
+  /** the app's own background: a soft lavender gradient, the same family as the icon tile. */
+  public static GradientDrawable bgGrad(Context c) {
+    GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[]{0xFFF8F4FF, 0xFFF1EAFF, 0xFFE9DFFF});
+    return d;
+  }
+
   public static GradientDrawable bg(int color, float radiusDp, Context c) {
     GradientDrawable d = new GradientDrawable();
     d.setColor(color);
@@ -173,6 +180,8 @@ public final class Kit {
           case 'v': { float y = cy + n(); cy = y; p.lineTo(cx * k, y * k); break; }
           case 'C': { float a = n(), b = n(), c = n(), d2 = n(), e = n(), f = n(); p.cubicTo(a * k, b * k, c * k, d2 * k, e * k, f * k); cx = e; cy = f; break; }
           case 'c': { float a = cx + n(), b = cy + n(), c = cx + n(), d2 = cy + n(), e = cx + n(), f = cy + n(); p.cubicTo(a * k, b * k, c * k, d2 * k, e * k, f * k); cx = e; cy = f; break; }
+          case 'Q': { float a = n(), b = n(), c2 = n(), d2 = n(); p.quadTo(a * k, b * k, c2 * k, d2 * k); cx = c2; cy = d2; break; }
+          case 'q': { float a = cx + n(), b = cy + n(), c2 = cx + n(), d2 = cy + n(); p.quadTo(a * k, b * k, c2 * k, d2 * k); cx = c2; cy = d2; break; }
           case 'A': case 'a': { arc(cmd == 'a'); break; }
           case 'Z': case 'z': { p.close(); cx = sx; cy = sy; break; }
           default: { i++; break; }

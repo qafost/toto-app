@@ -46,16 +46,18 @@ public class Admin extends Activity {
   private int dp(float v) { return Kit.dp(this, v); }
 
   protected void onCreate(Bundle b) {
+    setTheme(R.style.AppTheme);
     super.onCreate(b);
     Core.init(getApplicationContext(), false);
     try { getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL); } catch (Throwable t) { }
     try {
       Notif.channels(this);
       root = new FrameLayout(this);
-      root.setBackgroundColor(Kit.SURFACE);
+      root.setBackground(Kit.bgGrad(this));
       root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
       setContentView(root);
       if (!Secret.ready()) pair(); else main();
+      if (b == null) SplashPortal.attach(this);
     } catch (Throwable t) {
       setContentView(U.crashView(this, t));
     }
