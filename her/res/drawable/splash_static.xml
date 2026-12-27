@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item>
     <shape android:shape="rectangle">
-      <solid android:color="#2E2166"/>
+      <gradient android:type="linear" android:angle="315" android:startColor="#8B67FF" android:centerColor="#7C5CFF" android:endColor="#5B3FE0"/>
     </shape>
   </item>
 </layer-list>

@@ -2,11 +2,11 @@
 <resources>
   <style name="SplashTheme" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@drawable/splash_static</item>
-    <item name="android:statusBarColor">#2E2166</item>
-    <item name="android:navigationBarColor">#2E2166</item>
+    <item name="android:statusBarColor">#8A66FF</item>
+    <item name="android:navigationBarColor">#5F42E4</item>
     <item name="android:windowLightStatusBar">false</item>
     <item name="android:windowLightNavigationBar">false</item>
-    <item name="android:windowSplashScreenBackground">#2E2166</item>
+    <item name="android:windowSplashScreenBackground">#7C5CFF</item>
     <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
     <item name="android:windowSplashScreenAnimationDuration">0</item>
     <item name="android:windowSplashScreenIconBackgroundColor">#00000000</item>
