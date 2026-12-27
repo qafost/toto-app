@@ -247,6 +247,7 @@ public final class Kit {
   public static final String P_CAL = "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
   public static final String P_IMAGE = "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21";
   public static final String P_MUSIC = "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z";
+  public static final String P_GIFT = "M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z";
   public static final String P_GEAR = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z";
 
   /** stroked lucide-style icon */
@@ -406,6 +407,26 @@ public final class Kit {
           float rr = R * 0.78f;
           cv.drawCircle(cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr, dp(getContext(), 3), dp2);
         }
+      }
+    }
+  }
+
+
+  /** three progress segments, drawn right-to-left so the order is the same on every device */
+  public static class Segments extends View {
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int count = 3, active = 0;
+    public Segments(Context c) { super(c); }
+    public void set(int count, int active) { this.count = count; this.active = active; invalidate(); }
+    protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), dp(getContext(), 3)); }
+    protected void onDraw(Canvas cv) {
+      float h = getHeight();
+      float gap = dp(getContext(), 6);
+      float each = (getWidth() - gap * (count - 1)) / count;
+      for (int i = 0; i < count; i++) {
+        p.setColor(i == active ? DEEP : L200);
+        float right = getWidth() - i * (each + gap);
+        cv.drawRoundRect(new RectF(right - each, 0, right, h), h / 2f, h / 2f, p);
       }
     }
   }

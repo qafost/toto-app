@@ -260,6 +260,11 @@ public class Home extends Activity {
       }
       col.addView(row);
     }
+    View box = boxCard();
+    if (box != null) {
+      col.addView(Kit.space(this, 14));
+      col.addView(box);
+    }
     f.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     f.addView(composerBar(false), composerLp());
     return f;
@@ -644,16 +649,9 @@ public class Home extends Activity {
       if (js.length() > 2) s = new JSONObject(js);
     } catch (Throwable t) { }
 
-    LinearLayout segs = Kit.row(this);
-    for (int i = 0; i < 3; i++) {
-      View seg = new View(this);
-      seg.setBackground(Kit.bg(i == 0 ? Kit.DEEP : Kit.L200, 3, this));
-      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1f);
-      lp.setMargins(dp(3), 0, dp(3), 0);
-      segs.addView(seg, lp);
-    }
-    segs.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-    col.addView(segs);
+    Kit.Segments segs = new Kit.Segments(this);
+    segs.set(3, 0);
+    col.addView(segs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
     col.addView(Kit.space(this, 18));
 
     if (s == null) {
@@ -661,6 +659,8 @@ public class Home extends Activity {
       col.addView(Kit.space(this, 18));
       col.addView(Kit.text(this, "لسه مفيش ستوري", 22, Kit.INK, 600));
       col.addView(Kit.text(this, "أول ما محمد ينزّل واحدة هتلاقيها هنا.", 14, Kit.INK60, 400));
+      col.addView(Kit.space(this, 30));
+      col.addView(memoriesBlock());
       f.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
       return f;
     }
@@ -737,6 +737,8 @@ public class Home extends Activity {
       }
     });
     col.addView(heartWrap);
+    col.addView(Kit.space(this, 30));
+    col.addView(memoriesBlock());
     f.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     return f;
   }
@@ -802,6 +804,15 @@ public class Home extends Activity {
     col.addView(rowItem("الإشعارات", "شغالة", new View.OnClickListener() {
       public void onClick(View v) { toast("الإشعارات بتوصل من إعدادات التليفون"); }
     }));
+    col.addView(rowItem("عدّاد الأيام", "من أول يوم", new View.OnClickListener() {
+      public void onClick(View v) { openDays(); }
+    }));
+    col.addView(rowItem("المناسبات", occCount(), new View.OnClickListener() {
+      public void onClick(View v) { openOccasions(); }
+    }));
+    col.addView(rowItem("ألعاب", "حجر ورقة مقص · خمّني", new View.OnClickListener() {
+      public void onClick(View v) { openGames(); }
+    }));
     col.addView(rowItem("التحديث", "الإصدار " + U.appVer(this), new View.OnClickListener() {
       public void onClick(View v) { checkUpdate(); }
     }));
@@ -831,5 +842,348 @@ public class Home extends Activity {
         else toast("إنتي على آخر إصدار");
       }
     });
+  }
+
+  // ---------- صندوق النهاردة ----------
+  private View boxCard() {
+    Store.Box b = null;
+    try { b = Store.get(this).boxFor(J.today()); } catch (Throwable t) { }
+    if (b == null) return null;
+    final Store.Box box = b;
+    LinearLayout card = Kit.row(this);
+    card.setBackground(Kit.card(24, this));
+    card.setPadding(dp(16), dp(14), dp(16), dp(14));
+    card.addView(new Kit.Icon(this, Kit.P_GIFT, 20, Kit.DEEP));
+    LinearLayout meta = Kit.col(this);
+    meta.setPadding(dp(10), 0, 0, 0);
+    boolean open = J.parseTime(box.openAt).getTimeInMillis() <= J.now();
+    String state = open ? (box.openedAt > 0 ? "فتحتيه" : "مستنيكي") : "يفتح " + J.time12(box.openAt);
+    meta.addView(Kit.text(this, "صندوق النهاردة · " + state, 14, Kit.INK, 600));
+    card.setMinimumHeight(dp(60));
+    card.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    card.addView(new Kit.Icon(this, Kit.P_BACK, 18, Kit.INK40));
+    card.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { openBox(box); }
+    });
+    return card;
+  }
+
+  private void openBox(final Store.Box b) {
+    boolean open = J.parseTime(b.openAt).getTimeInMillis() <= J.now();
+    content.removeAllViews();
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { show(0); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 18));
+    col.addView(Kit.text(this, "صندوق النهاردة", 34, Kit.INK, 700));
+    col.addView(Kit.text(this, J.arabicDate(b.date), 13, Kit.INK40, 400));
+    col.addView(Kit.space(this, 20));
+    if (!open) {
+      col.addView(Kit.text(this, "لسه مقفول. بيفتح " + J.time12(b.openAt) + ".", 16, Kit.INK60, 400));
+      content.addView(col);
+      return;
+    }
+    LinearLayout card = Kit.col(this);
+    card.setBackground(Kit.card(28, this));
+    card.setPadding(dp(20), dp(20), dp(20), dp(20));
+    card.addView(Kit.text(this, b.body, 17, Kit.INK, 400));
+    col.addView(card);
+    col.addView(Kit.space(this, 20));
+    TextView done = Kit.primaryButton(this, "قريته", new View.OnClickListener() {
+      public void onClick(View v) { show(0); }
+    });
+    col.addView(done, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+    content.addView(col);
+    try {
+      if (b.openedAt == 0) {
+        Store.get(this).markOpened(b.id, J.now());
+        JSONObject p = new JSONObject();
+        p.put("box", b.id);
+        p.put("when", J.now());
+        Net.publish("ack", p);
+      }
+    } catch (Throwable t) { }
+  }
+
+  // ---------- ذكريات ----------
+  private View memoriesBlock() {
+    LinearLayout block = Kit.col(this);
+    block.addView(Kit.text(this, "ذكريات", 22, Kit.INK, 600));
+    block.addView(Kit.space(this, 12));
+    List<Store.Mem> mems = null;
+    try { mems = Store.get(this).mems(); } catch (Throwable t) { }
+    if (mems == null || mems.isEmpty()) {
+      block.addView(Kit.text(this, "لسه مفيش ذكريات. أول صورة تبعتها هتظهر هنا.", 13, Kit.INK40, 400));
+      return block;
+    }
+    LinearLayout row = null;
+    for (int i = 0; i < mems.size() && i < 6; i++) {
+      if (i % 2 == 0) { row = Kit.row(this); block.addView(row); }
+      Store.Mem m = mems.get(i);
+      LinearLayout cell = Kit.col(this);
+      FrameLayout tile = new FrameLayout(this);
+      tile.setBackground(Kit.bg(Kit.L100, 20, this));
+      ImageView iv = new ImageView(this);
+      iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+      try {
+        if (m.path != null && m.path.length() > 0) {
+          Bitmap bm = BitmapFactory.decodeFile(m.path);
+          if (bm != null) iv.setImageBitmap(bm);
+        }
+      } catch (Throwable t) { }
+      tile.setClipToOutline(true);
+      tile.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+      cell.addView(tile, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150)));
+      if (m.caption != null && m.caption.length() > 0) {
+        TextView cap = Kit.text(this, m.caption, 12, Kit.INK60, 400);
+        cap.setMaxLines(1);
+        cell.addView(cap);
+      }
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+      lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+      row.addView(cell, lp);
+    }
+    try {
+      int shown = Math.min(mems.size(), 6);
+      if (shown % 2 == 1) {
+        View filler = new View(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1f);
+        lp.setMargins(dp(5), 0, dp(5), 0);
+        row.addView(filler, lp);
+      }
+    } catch (Throwable t) { }
+    return block;
+  }
+
+  // ---------- عدّاد الأيام ----------
+  private void openDays() {
+    content.removeAllViews();
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { show(3); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 24));
+    long days = 0;
+    try { days = J.daysBetween(Core.start(), J.today()); } catch (Throwable t) { }
+    TextView big = Kit.text(this, String.valueOf(Math.max(days, 0)), 72, Kit.DEEP, 700, Gravity.CENTER);
+    big.setGravity(Gravity.CENTER);
+    col.addView(big);
+    TextView sub = Kit.text(this, "يوم مع بعض", 17, Kit.INK60, 600, Gravity.CENTER);
+    sub.setGravity(Gravity.CENTER);
+    col.addView(sub);
+    col.addView(Kit.space(this, 10));
+    col.addView(Kit.text(this, "من " + J.arabicDate(Core.start()), 13, Kit.INK40, 400, Gravity.CENTER));
+    col.addView(Kit.space(this, 24));
+    LinearLayout card = Kit.col(this);
+    card.setBackground(Kit.bg(Kit.TINT, 24, this));
+    card.setPadding(dp(18), dp(16), dp(18), dp(16));
+    card.addView(Kit.text(this, "عيد ميلادها", 13, Kit.INK60, 600));
+    card.addView(Kit.text(this, birthdayText(), 17, Kit.INK, 600));
+    col.addView(card);
+    content.addView(col);
+  }
+
+  private String birthdayText() {
+    try {
+      Calendar now = Calendar.getInstance();
+      Calendar b = J.parse(Core.bday());
+      Calendar next = (Calendar) b.clone();
+      next.set(Calendar.YEAR, now.get(Calendar.YEAR));
+      if (next.getTimeInMillis() < now.getTimeInMillis() - 86400000L) next.set(Calendar.YEAR, now.get(Calendar.YEAR) + 1);
+      long d = Math.round((next.getTimeInMillis() - now.getTimeInMillis()) / 86400000.0);
+      return J.shortDate(Core.bday()) + " — فاضل " + d + " يوم";
+    } catch (Throwable t) { return ""; }
+  }
+
+  // ---------- ألعاب ----------
+  private void openGames() {
+    content.removeAllViews();
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { show(3); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 18));
+    col.addView(Kit.text(this, "ألعاب", 34, Kit.INK, 700));
+    col.addView(Kit.text(this, "حاجة صغيرة نلعبها سوا.", 13, Kit.INK60, 400));
+    col.addView(Kit.space(this, 20));
+    col.addView(gameCard("حجر ورقة مقص", "اختاري وأنا هختار", new View.OnClickListener() {
+      public void onClick(View v) { openGame(); }
+    }));
+    col.addView(Kit.space(this, 10));
+    col.addView(gameCard("خمّني", "بفكر في رقم من ١ لـ٢٠", new View.OnClickListener() {
+      public void onClick(View v) { openGuess(); }
+    }));
+    content.addView(col);
+  }
+
+  private View gameCard(String title, String sub, View.OnClickListener l) {
+    LinearLayout card = Kit.row(this);
+    card.setBackground(Kit.bg(Kit.TINT, 22, this));
+    card.setPadding(dp(16), dp(16), dp(16), dp(16));
+    card.addView(new Kit.Heart(this), new LinearLayout.LayoutParams(dp(26), dp(26)));
+    LinearLayout meta = Kit.col(this);
+    meta.setPadding(dp(10), 0, 0, 0);
+    meta.addView(Kit.text(this, title, 16, Kit.INK, 600));
+    meta.addView(Kit.text(this, sub, 12, Kit.INK60, 400));
+    card.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    card.addView(new Kit.Icon(this, Kit.P_BACK, 18, Kit.INK40));
+    card.setOnClickListener(l);
+    return card;
+  }
+
+  private void openGuess() {
+    content.removeAllViews();
+    final int secret = 1 + (int) (Math.random() * 20);
+    final int[] tries = {0};
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { openGames(); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 18));
+    col.addView(Kit.text(this, "خمّني", 34, Kit.INK, 700));
+    col.addView(Kit.text(this, "بفكر في رقم من ١ لـ٢٠.", 13, Kit.INK60, 400));
+    col.addView(Kit.space(this, 18));
+    final TextView out = Kit.text(this, "اكتبي تخمينك", 17, Kit.INK, 600, Gravity.CENTER);
+    out.setGravity(Gravity.CENTER);
+    out.setBackground(Kit.bg(Kit.TINT, 24, this));
+    out.setPadding(dp(16), dp(22), dp(16), dp(22));
+    col.addView(out);
+    col.addView(Kit.space(this, 16));
+    final EditText in = new EditText(this);
+    in.setHint("رقم من ١ لـ٢٠");
+    in.setTextSize(18);
+    in.setTextColor(Kit.INK);
+    in.setHintTextColor(Kit.INK40);
+    in.setGravity(Gravity.CENTER);
+    in.setInputType(InputType.TYPE_CLASS_NUMBER);
+    in.setBackground(Kit.bg(Kit.TINT, 20, this));
+    in.setPadding(dp(16), dp(12), dp(16), dp(12));
+    col.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 12));
+    TextView go = Kit.primaryButton(this, "خمّني", new View.OnClickListener() {
+      public void onClick(View v) {
+        int g;
+        try { g = Integer.parseInt(in.getText().toString().trim()); } catch (Throwable t) { return; }
+        tries[0]++;
+        if (g == secret) out.setText("أيوه! هو " + secret + " — خمّيتيها في " + tries[0] + " محاولة ♥");
+        else if (g < secret) out.setText("لأ، أكبر من " + g);
+        else out.setText("لأ، أصغر من " + g);
+        in.setText("");
+      }
+    });
+    col.addView(go, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+    content.addView(col);
+  }
+
+  // ---------- لعبة ----------
+  private void openGame() {
+    content.removeAllViews();
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { openGames(); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 18));
+    col.addView(Kit.text(this, "حجر ورقة مقص", 34, Kit.INK, 700));
+    col.addView(Kit.text(this, "اختاري، وأنا هختار.", 13, Kit.INK60, 400));
+    col.addView(Kit.space(this, 24));
+    final TextView out = Kit.text(this, "يلا نلعب", 17, Kit.INK, 600, Gravity.CENTER);
+    out.setGravity(Gravity.CENTER);
+    out.setBackground(Kit.bg(Kit.TINT, 24, this));
+    out.setPadding(dp(16), dp(24), dp(16), dp(24));
+    col.addView(out);
+    col.addView(Kit.space(this, 20));
+    String[] names = {"حجر", "ورقة", "مقص"};
+    LinearLayout row = Kit.row(this);
+    for (int i = 0; i < 3; i++) {
+      final int pick = i;
+      TextView b = Kit.tonalButton(this, names[i], new View.OnClickListener() {
+        public void onClick(View v) {
+          String[] n = {"حجر", "ورقة", "مقص"};
+          int me = pick;
+          int her = (int) (Math.random() * 3);
+          String res = (me == her) ? "تعادل" : (((me + 1) % 3 == her) ? "أنا كسبت" : "إنتي كسبتي");
+          out.setText("إنتي " + n[me] + " وأنا " + n[her] + " — " + res);
+        }
+      });
+      b.setTextSize(15);
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+      lp.setMargins(dp(4), 0, dp(4), 0);
+      row.addView(b, lp);
+    }
+    col.addView(row);
+    content.addView(col);
+  }
+
+  // ---------- المناسبات ----------
+  private String occCount() {
+    try {
+      JSONArray a = new JSONArray(Core.get("occasions", "[]"));
+      return a.length() == 0 ? "مفيش" : a.length() + " مناسبة";
+    } catch (Throwable t) { return "مفيش"; }
+  }
+
+  private void openOccasions() {
+    content.removeAllViews();
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(24), dp(24), dp(40));
+    View back = new Kit.Icon(this, Kit.P_BACK, 22, Kit.INK);
+    back.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { show(3); }
+    });
+    col.addView(back);
+    col.addView(Kit.space(this, 18));
+    col.addView(Kit.text(this, "المناسبات", 34, Kit.INK, 700));
+    col.addView(Kit.space(this, 16));
+    JSONArray arr = null;
+    try { arr = new JSONArray(Core.get("occasions", "[]")); } catch (Throwable t) { }
+    if (arr == null || arr.length() == 0) {
+      col.addView(Kit.text(this, "لسه مفيش مناسبات. محمد يضيفها من تطبيق الأدمن.", 13, Kit.INK40, 400));
+      content.addView(col);
+      return;
+    }
+    for (int i = 0; i < arr.length(); i++) {
+      JSONObject o = arr.optJSONObject(i);
+      if (o == null) continue;
+      String date = o.optString("date", "");
+      LinearLayout card = Kit.row(this);
+      card.setBackground(Kit.bg(Kit.TINT, 20, this));
+      card.setPadding(dp(16), dp(14), dp(16), dp(14));
+      card.addView(new Kit.Icon(this, Kit.P_CAL, 20, Kit.DEEP));
+      LinearLayout meta = Kit.col(this);
+      meta.setPadding(dp(10), 0, 0, 0);
+      meta.addView(Kit.text(this, o.optString("title", ""), 16, Kit.INK, 600));
+      meta.addView(Kit.text(this, J.arabicDate(date), 12, Kit.INK60, 400));
+      card.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+      card.addView(Kit.text(this, daysTo(date), 13, Kit.DEEP, 600));
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      lp.setMargins(0, dp(4), 0, dp(4));
+      col.addView(card, lp);
+    }
+    content.addView(col);
+  }
+
+  private String daysTo(String date) {
+    try {
+      long d = J.daysBetween(J.today(), date);
+      if (d == 0) return "النهاردة";
+      if (d < 0) return "فاتت";
+      return "فاضل " + d + " يوم";
+    } catch (Throwable t) { return ""; }
   }
 }

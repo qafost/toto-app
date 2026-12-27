@@ -15,15 +15,14 @@ public final class Update {
         int ver = U.appCode(c);
         String url = "";
         try {
-          if (Cfg.UPDATE_JSON.length() > 0) {
-            String body = Net.fetch(Cfg.UPDATE_JSON);
-            if (body != null) {
-              JSONObject o = new JSONObject(body);
-              String p = Core.isHer() ? "her_" : "admin_";
-              ver = o.optInt(p + "version", U.appCode(c));
-              url = o.optString(p + "url", "");
-              newer = ver > U.appCode(c);
-            }
+          String body = Net.fetch(Cfg.UPDATE_JSON);
+          if (body == null || body.indexOf("version") < 0) body = Net.fetch(Cfg.UPDATE_JSON_FALLBACK);
+          if (body != null) {
+            JSONObject o = new JSONObject(body);
+            String p = Core.isHer() ? "her_" : "admin_";
+            ver = o.optInt(p + "version", U.appCode(c));
+            url = o.optString(p + "url", "");
+            newer = ver > U.appCode(c) && url.startsWith("https://");
           }
         } catch (Throwable t) { }
         if (cb != null) cb.done(newer, ver, url);

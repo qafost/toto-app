@@ -160,6 +160,28 @@ public class Sync extends Service {
           if (!mine) Notif.show(this, 301, "\u062a\u0648\u062a\u0648", "\u0646\u0632\u0644\u062a \u0633\u062a\u0648\u0631\u064a \u2665", icon);
         }
         fetchStory(p.optString("media", ""), p.optString("kind", "image"));
+      } else if ("occasion".equals(type)) {
+        try {
+          org.json.JSONArray arr = new org.json.JSONArray(Core.get("occasions", "[]"));
+          org.json.JSONArray out = new org.json.JSONArray();
+          String title = p.optString("title", "");
+          String date = p.optString("date", "");
+          if (title.length() > 0 && date.length() > 0) {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("title", title);
+            o.put("date", date);
+            out.put(o);
+          }
+          for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            if (o.optString("title").equals(title) && o.optString("date").equals(date)) continue;
+            out.put(o);
+          }
+          Core.set("occasions", out.toString());
+          if (Core.isHer() && !mine) Notif.show(this, 401, "\u0645\u0646\u0627\u0633\u0628\u0629 \u062c\u062f\u064a\u062f\u0629", title + " \u2014 " + J.shortDate(date), icon);
+          Core.fireChange();
+        } catch (Throwable t) { }
       } else if ("seen".equals(type)) {
         if (!Core.isHer()) Core.set("story_seen_by_her", String.valueOf(ts));
       } else if ("hello".equals(type)) {

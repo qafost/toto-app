@@ -25,8 +25,8 @@ import java.io.InputStream;
 public class Admin extends Activity {
   private FrameLayout root, content;
   private LinearLayout bar;
-  private TextView[] labels = new TextView[3];
-  private Kit.Icon[] icons = new Kit.Icon[3];
+  private TextView[] labels = new TextView[4];
+  private Kit.Icon[] icons = new Kit.Icon[4];
   private int tab = 0;
   private EditText word, song, artist, msg;
   private ImageView preview;
@@ -34,8 +34,8 @@ public class Admin extends Activity {
   private String pickedKind = "image";
   private TextView status;
 
-  private static final String[] TABS = {"ستوري", "رسالة", "أنا"};
-  private static final String[] ICONS = {Kit.P_PLAY, Kit.P_MSG, Kit.P_USER};
+  private static final String[] TABS = {"ستوري", "صندوق", "رسالة", "أنا"};
+  private static final String[] ICONS = {Kit.P_PLAY, Kit.P_GIFT, Kit.P_MSG, Kit.P_USER};
 
   private int dp(float v) { return Kit.dp(this, v); }
 
@@ -102,7 +102,7 @@ public class Admin extends Activity {
     bar.setGravity(Gravity.CENTER);
     bar.setBackground(Kit.bg(0xF2FFFFFF, 34, this));
     bar.setElevation(dp(14));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
       final int idx = i;
       LinearLayout item = Kit.col(this);
       item.setGravity(Gravity.CENTER);
@@ -126,14 +126,15 @@ public class Admin extends Activity {
 
   private void show(int t) {
     tab = t;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
       labels[i].setTextColor(i == t ? Kit.DEEP : Kit.INACTIVE);
       icons[i].tint(i == t ? Kit.DEEP : Kit.INACTIVE);
     }
     content.removeAllViews();
     try {
       if (t == 0) content.addView(storyComposer());
-      else if (t == 1) content.addView(messageScreen());
+      else if (t == 1) content.addView(boxScreen());
+      else if (t == 2) content.addView(messageScreen());
       else content.addView(meScreen());
     } catch (Throwable e) {
       content.addView(U.crashView(this, e));
@@ -264,6 +265,37 @@ public class Admin extends Activity {
     }).start();
   }
 
+  private EditText boxText;
+
+  private View boxScreen() {
+    LinearLayout col = Kit.col(this);
+    col.setPadding(dp(24), dp(26), dp(24), dp(110));
+    col.addView(Kit.text(this, "صندوق النهاردة", 34, Kit.INK, 700));
+    col.addView(Kit.text(this, "بتفتحه مرة واحدة الصبح.", 13, Kit.INK60, 400));
+    col.addView(Kit.space(this, 18));
+    boxText = field("اكتب اللي جوا الصندوق…", 5);
+    col.addView(boxText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170)));
+    col.addView(Kit.space(this, 18));
+    TextView go = Kit.primaryButton(this, "حطه", new View.OnClickListener() {
+      public void onClick(View v) {
+        String t = boxText == null ? "" : boxText.getText().toString().trim();
+        if (t.length() == 0) return;
+        try {
+          JSONObject p = new JSONObject();
+          p.put("date", J.today());
+          p.put("kind", "text");
+          p.put("body", t);
+          p.put("openAt", Core.open());
+          Net.publish("box", p);
+          boxText.setText("");
+          toast("اتحط، وهتوصلها الصبح");
+        } catch (Throwable e) { toast("مش نافع"); }
+      }
+    });
+    col.addView(go, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+    return col;
+  }
+
   private View messageScreen() {
     LinearLayout col = Kit.col(this);
     col.setPadding(dp(24), dp(26), dp(24), dp(110));
@@ -305,6 +337,75 @@ public class Admin extends Activity {
     String seen = Core.get("story_seen_by_her", "");
     col.addView(Kit.text(this, seen.length() > 0 ? "آخر ستوري: شافتها ♥" : "آخر ستوري: لسه", 14, Kit.INK60, 400));
     col.addView(Kit.space(this, 18));
+    col.addView(Kit.space(this, 24));
+    col.addView(Kit.text(this, "التواريخ", 17, Kit.INK, 600));
+    col.addView(Kit.space(this, 10));
+    final EditText st = field("بداية الحكاية 2021-08-16", 1);
+    st.setText(Core.start());
+    st.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    col.addView(st, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 8));
+    final EditText bd = field("عيد ميلادها 2009-09-09", 1);
+    bd.setText(Core.bday());
+    bd.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    col.addView(bd, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 8));
+    final EditText op = field("ميعاد فتح الصندوق 07:00", 1);
+    op.setText(Core.open());
+    op.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    col.addView(op, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 10));
+    TextView saveDates = Kit.primaryButton(this, "حفظ التواريخ", new View.OnClickListener() {
+      public void onClick(View v) {
+        String a = st.getText().toString().trim();
+        String b = bd.getText().toString().trim();
+        String c = op.getText().toString().trim();
+        if (!a.matches("\\d{4}-\\d{2}-\\d{2}") || !b.matches("\\d{4}-\\d{2}-\\d{2}") || !c.matches("\\d{1,2}:\\d{2}")) {
+          toast("التواريخ بالشكل 2026-08-16 والوقت 07:00");
+          return;
+        }
+        try {
+          JSONObject p = new JSONObject();
+          p.put("start", a);
+          p.put("bday", b);
+          p.put("open", c);
+          Net.publish("settings", p);
+          Core.set("start", a);
+          Core.set("bday", b);
+          Core.set("open", c);
+          toast("اتحفظت");
+        } catch (Throwable e) { toast("مش نافع"); }
+      }
+    });
+    col.addView(saveDates, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+    col.addView(Kit.space(this, 24));
+    col.addView(Kit.text(this, "مناسبة جديدة", 17, Kit.INK, 600));
+    col.addView(Kit.space(this, 10));
+    final EditText occTitle = field("اسم المناسبة", 1);
+    col.addView(occTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 8));
+    final EditText occDate = field("التاريخ 2027-02-14", 1);
+    occDate.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    col.addView(occDate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    col.addView(Kit.space(this, 10));
+    TextView addOcc = Kit.primaryButton(this, "ضيفها", new View.OnClickListener() {
+      public void onClick(View v) {
+        String t = occTitle.getText().toString().trim();
+        String d = occDate.getText().toString().trim();
+        if (t.length() == 0 || !d.matches("\\d{4}-\\d{2}-\\d{2}")) { toast("اكتب الاسم والتاريخ بالشكل 2027-02-14"); return; }
+        try {
+          JSONObject p = new JSONObject();
+          p.put("title", t);
+          p.put("date", d);
+          Net.publish("occasion", p);
+          occTitle.setText("");
+          occDate.setText("");
+          toast("اتضافت");
+        } catch (Throwable e) { toast("مش نافع"); }
+      }
+    });
+    col.addView(addOcc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+    col.addView(Kit.space(this, 24));
     TextView up = Kit.tonalButton(this, "التحديث", new View.OnClickListener() {
       public void onClick(View v) {
         Update.check(Admin.this, new Update.Cb() {
