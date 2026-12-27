@@ -25,5 +25,30 @@ public final class Alarms {
       }
     } catch (Throwable t) { }
   }
+
+  public static final String REMIND = "com.toto.REMIND";
+
+  /** one-off reminder; returns false if the system refused to schedule it. */
+  public static boolean remind(Context c, long at, String text, int id) {
+    try {
+      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+      if (am == null) return false;
+      Intent i = new Intent(c, Boot.class);
+      i.setAction(REMIND);
+      i.putExtra("text", text);
+      i.putExtra("id", id);
+      PendingIntent pi = PendingIntent.getBroadcast(c, 3000 + id, i,
+          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      try {
+        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+      } catch (Throwable t) {
+        am.set(AlarmManager.RTC_WAKEUP, at, pi);
+      }
+      return true;
+    } catch (Throwable t) {
+      return false;
+    }
+  }
+
   private Alarms() {}
 }

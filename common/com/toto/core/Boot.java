@@ -11,6 +11,11 @@ public class Boot extends BroadcastReceiver {
       Sync.start(c);
       Alarms.schedule(c);
       if (Alarms.ACTION.equals(a)) tick(c);
+      if (Alarms.REMIND.equals(a)) {
+        String text = intent.getStringExtra("text");
+        int id = intent.getIntExtra("id", 1);
+        if (text != null && text.length() > 0) Notif.show(c, 500 + id, "توتو", text, android.R.drawable.ic_dialog_info);
+      }
     } catch (Throwable t) { }
   }
 
