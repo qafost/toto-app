@@ -88,6 +88,13 @@ public final class Kit {
     return d;
   }
 
+  /** hairline edge instead of a shadow: same fill, a 1dp lavender line */
+  public static GradientDrawable bg(int color, float radiusDp, int strokeColor, float strokeDp, Context c) {
+    GradientDrawable d = bg(color, radiusDp, c);
+    d.setStroke(Math.max(1, Math.round(dpf(c, strokeDp))), strokeColor);
+    return d;
+  }
+
   public static GradientDrawable grad(float radiusDp, Context c) {
     GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{MID, PRIMARY, DEEP});
     d.setCornerRadius(dpf(c, radiusDp));

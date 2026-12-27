@@ -17,12 +17,5 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <service android:name="com.toto.core.Sync" android:exported="false" android:foregroundServiceType="dataSync"/>
-    <receiver android:name="com.toto.core.Boot" android:exported="true">
-      <intent-filter>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="com.toto.TICK"/>
-      </intent-filter>
-    </receiver>
   </application>
 </manifest>

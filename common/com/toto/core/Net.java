@@ -143,5 +143,27 @@ public final class Net {
       if (c != null) c.disconnect();
     }
   }
+  public static String postJson(String url, String body) {
+    HttpURLConnection c = null;
+    try {
+      c = (HttpURLConnection) new URL(url).openConnection();
+      c.setConnectTimeout(15000);
+      c.setReadTimeout(20000);
+      c.setRequestMethod("POST");
+      c.setDoOutput(true);
+      c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+      byte[] b = body.getBytes("UTF-8");
+      c.setFixedLengthStreamingMode(b.length);
+      c.getOutputStream().write(b);
+      c.getOutputStream().close();
+      int code = c.getResponseCode();
+      return code >= 200 && code < 300 ? readAll(c.getInputStream()) : null;
+    } catch (Throwable t) {
+      return null;
+    } finally {
+      if (c != null) c.disconnect();
+    }
+  }
+
   private Net() {}
 }
