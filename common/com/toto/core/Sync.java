@@ -58,7 +58,7 @@ public class Sync extends Service {
 
   private void listen() throws Exception {
     long since = Core.prefs().getLong("lastMsg", 0);
-    String url = Cfg.RELAY + "/" + Cfg.TOPIC + "/json?poll=0&since=" + (since > 0 ? since : 0);
+    String url = Cfg.RELAY + "/" + Secret.topic() + "/json?poll=0&since=" + (since > 0 ? since : 0);
     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
     c.setConnectTimeout(20000);
     c.setReadTimeout(0);
@@ -145,6 +145,23 @@ public class Sync extends Service {
       } else if ("ack".equals(type)) {
         String boxId = p.optString("box", "");
         if (boxId.length() > 0) Store.get(this).markOpened(boxId, p.optLong("when", ts));
+      } else if ("story".equals(type)) {
+        JSONObject s = new JSONObject();
+        s.put("id", id);
+        s.put("word", p.optString("word", ""));
+        s.put("media", p.optString("media", ""));
+        s.put("kind", p.optString("kind", "image"));
+        s.put("song", p.optString("song", ""));
+        s.put("artist", p.optString("artist", ""));
+        s.put("ts", ts);
+        Core.set("story", s.toString());
+        if (Core.isHer()) {
+          Core.set("story_seen", "0");
+          if (!mine) Notif.show(this, 301, "\u062a\u0648\u062a\u0648", "\u0646\u0632\u0644\u062a \u0633\u062a\u0648\u0631\u064a \u2665", icon);
+        }
+        fetchStory(p.optString("media", ""), p.optString("kind", "image"));
+      } else if ("seen".equals(type)) {
+        if (!Core.isHer()) Core.set("story_seen_by_her", String.valueOf(ts));
       } else if ("hello".equals(type)) {
         if (!mine && !Core.isHer()) publishSettings();
       }
@@ -164,6 +181,22 @@ public class Sync extends Service {
             else Store.get(Sync.this).setMediaPath(id, f.getAbsolutePath());
             Core.fireChange();
           }
+        } catch (Throwable t) { }
+      }
+    }).start();
+  }
+
+
+  private void fetchStory(final String url, final String kind) {
+    if (url == null || url.length() == 0) return;
+    new Thread(new Runnable() {
+      public void run() {
+        try {
+          File dir = new File(getFilesDir(), "media");
+          if (!dir.exists()) dir.mkdirs();
+          File f = new File(dir, "video".equals(kind) ? "story.mp4" : "story.jpg");
+          if (f.exists()) f.delete();
+          if (Net.download(url, f)) Core.fireChange();
         } catch (Throwable t) { }
       }
     }).start();

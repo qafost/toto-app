@@ -85,7 +85,7 @@ public final class J {
 
   // AES-GCM, key from Cfg
   public static String enc(String plain) throws Exception {
-    byte[] key = Base64.decode(Cfg.KEY_B64, Base64.DEFAULT);
+    byte[] key = Secret.key();
     byte[] iv = new byte[12];
     new SecureRandom().nextBytes(iv);
     Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
@@ -103,7 +103,7 @@ public final class J {
     System.arraycopy(all, 0, iv, 0, 12);
     byte[] ct = new byte[all.length - 12];
     System.arraycopy(all, 12, ct, 0, ct.length);
-    byte[] key = Base64.decode(Cfg.KEY_B64, Base64.DEFAULT);
+    byte[] key = Secret.key();
     Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
     c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
     return new String(c.doFinal(ct), "UTF-8");

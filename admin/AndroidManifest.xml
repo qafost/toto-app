@@ -11,13 +11,12 @@
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
       android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme"
       android:supportsRtl="true" android:allowBackup="true">
-    <activity android:name=".Lock" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+    <activity android:name=".Admin" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name=".Admin" android:exported="false"/>
     <service android:name="com.toto.core.Sync" android:exported="false" android:foregroundServiceType="dataSync"/>
     <receiver android:name="com.toto.core.Boot" android:exported="true">
       <intent-filter>

@@ -42,7 +42,7 @@ public final class Net {
   static boolean post(String body) {
     HttpURLConnection c = null;
     try {
-      c = (HttpURLConnection) new URL(Cfg.RELAY + "/" + Cfg.TOPIC).openConnection();
+      c = (HttpURLConnection) new URL(Cfg.RELAY + "/" + Secret.topic()).openConnection();
       c.setRequestMethod("POST");
       c.setDoOutput(true);
       c.setConnectTimeout(15000);
@@ -67,7 +67,7 @@ public final class Net {
   public static String upload(File f, String name) {
     HttpURLConnection c = null;
     try {
-      c = (HttpURLConnection) new URL(Cfg.RELAY + "/" + Cfg.TOPIC).openConnection();
+      c = (HttpURLConnection) new URL(Cfg.RELAY + "/" + Secret.topic()).openConnection();
       c.setRequestMethod("PUT");
       c.setDoOutput(true);
       c.setConnectTimeout(20000);
